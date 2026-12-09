@@ -1,0 +1,10 @@
+services:
+  backend:
+    build: .
+
+  apache:
+    build: ./apache
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
