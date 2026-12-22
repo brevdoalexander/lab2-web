@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Лабораторная №1</title>
+    <link rel="stylesheet" href="styles.css">c
+</head>
+<body>
+<header>
+    <h1>Проверка попадания точки</h1>
+    <p>Бревдо Александр, P3212, Вариант 12686</p>
+</header>
+<main>
+    <section aria-labelledby="plot-title">
+        <h2 id="plot-title">Координатная плоскость</h2>
+        <canvas id="plot" width="400" height="400">
+            Область состоит из треугольника в первой четверти,
+            прямоугольника в третьей и четверти круга в четвёртой.
+        </canvas>
+    </section>
+    <form>
+        <fieldset>
+            <legend>Координата X</legend>
+            <button type="button" data-x="-4">−4</button>
+            <button type="button" data-x="-3">−3</button>
+            <button type="button" data-x="-2">−2</button>
+            <button type="button" data-x="-1">−1</button>
+            <button type="button" data-x="0">0</button>
+            <button type="button" data-x="1">1</button>
+            <button type="button" data-x="2">2</button>
+            <button type="button" data-x="3">3</button>
+            <button type="button" data-x="4">4</button>
+        </fieldset>
+        <fieldset>
+            <legend>Радиус R</legend>
+            <button type="button" data-r="1">1</button>
+            <button type="button" data-r="2">2</button>
+            <button type="button" data-r="3">3</button>
+            <button type="button" data-r="4">4</button>
+            <button type="button" data-r="5">5</button>
+        </fieldset>
+        <label for="y">Координата Y</label>
+        <p id="y-hint">Введите число больше -5 и меньше 5. Дробную часть отделяйте с помощью "."</p>
+        <input aria-describedby="y-hint" type="text" id="y" name="y" required pattern="-?[0-9]+([.][0-9]+)?">
+        <button type="submit">Проверить</button>
+    </form>
+    <table>
+        <caption>Результат проверок</caption>
+        <thead>
+        <tr>
+            <th scope="col">X</th>
+            <th scope="col">Y</th>
+            <th scope="col">R</th>
+            <th scope="col">Результат</th>
+            <th scope="col">Дата и время</th>
+        </tr>
+        </thead>
+        <tbody id="results-body"></tbody>
+    </table>
+</main>
+<script src="script.js"></script>
+</body>
+</html>
