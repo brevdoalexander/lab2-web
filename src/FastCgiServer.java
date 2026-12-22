@@ -10,6 +10,7 @@ public class FastCgiServer {
         InputValidator validator = new InputValidator();
         AreaChecker checker = new AreaChecker();
         while (fastCgi.FCGIaccept() >= 0) {
+            long startTime = System.nanoTime();
             System.err.println("Request received");
             String method = FCGIInterface.request.params.getProperty("REQUEST_METHOD");
             if (!"POST".equals(method)) {
@@ -51,7 +52,17 @@ public class FastCgiServer {
                     continue;
                 }
                 boolean hit = checker.isHit(x,y,r);
-                String response = "{\"hit\":" + hit + "}";
+                long executionTime = System.nanoTime() - startTime;
+                long currentTime = System.currentTimeMillis();
+                double executionTimeMs = executionTime / 1_000_000.0;
+                String response = "{"
+                        + "\"x\":" + x + ","
+                        + "\"y\":" + y + ","
+                        + "\"r\":" + r + ","
+                        + "\"hit\":" + hit + ","
+                        + "\"currentTime\":" + currentTime + ","
+                        + "\"executionTimeMs\":" + executionTimeMs +
+                        "}";
                 sendJson("200 OK", response);
             } catch (IllegalArgumentException error) {
                 sendJson("400 Bad Request", "{\"error\":\"Invalid parameters\"}");
