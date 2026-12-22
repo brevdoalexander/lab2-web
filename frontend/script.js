@@ -1,87 +1,95 @@
-let selectedX = null;
 let results = [];
-const STORAGE_KEY = 'lab1-results-12686-v3'
-const xButtons = document.querySelectorAll('[data-x]');
-for (const button of xButtons) {
-    button.addEventListener('click', function () {
-        selectedX = Number(button.dataset.x);
-        for (const otherButton of xButtons) {
-            otherButton.classList.remove('selected');
-        }
-        button.classList.add('selected');
+const STORAGE_KEY = 'lab2-results-58217-v2';
+const xSelect = document.querySelector('#x');
+const rCheckboxes = document.querySelectorAll('input[name="r"]')
+for (const checkbox of rCheckboxes) {
+    checkbox.addEventListener('change', function () {
+    if (checkbox.checked) {
+       for (const otherCheckbox of rCheckboxes) {
+           if (otherCheckbox !== checkbox) {
+               otherCheckbox.checked = false;
+           }
+       }
+    }
     });
-}
-let selectedR = null;
-const rButtons = document.querySelectorAll('[data-r]');
-for (const button of rButtons) {
-  button.addEventListener('click', function () {
-             selectedR = Number(button.dataset.r);
-             for (const otherButton of rButtons) {
-                 otherButton.classList.remove('selected');
-             }
-             button.classList.add('selected');
-         });
 }
 const form = document.querySelector('form');
 const yInput = document.querySelector('#y');
-form.addEventListener('submit', function (event) {
+form.addEventListener('submit', async function (event) {
     event.preventDefault();
-    if ((!Number.isInteger(selectedX)) || (!Number.isInteger(selectedR)) || (selectedX < -4) || (selectedX > 4) || (selectedR < 1) || (selectedR > 5)) {
+    const selectedX = Number(xSelect.value);
+    const checkedR = document.querySelector('input[name="r"]:checked');
+    if (xSelect.value === "" || checkedR === null) {
+        alert("Выбери X и R");
+        return;
+    }
+    const selectedR = Number(checkedR.value);
+    if (!Number.isInteger(selectedX) || !Number.isInteger(selectedR) || selectedX < -4 || selectedX > 4 || selectedR < 1 || selectedR > 5) {
         alert("Выбери допустимые X и R");
         return;
     }
     const rawY = yInput.value.trim();
     const y = Number(rawY);
-    if ((rawY === "") || (!Number.isFinite(y)) || (y <= -5) || (y >= 5)) {
-        alert("Y должен быть больше -5 и меньше 5");
+    if ((rawY === "") || (!Number.isFinite(y)) || (y <= -5) || (y >= 3)) {
+        alert("Y должен быть больше -5 и меньше 3");
         yInput.focus();
         return;
     }
-    const hit = isHit(selectedX, y, selectedR);
-    drawPlot();
-    drawPoint(selectedX, y, selectedR, hit);
-    const timestamp = Date.now();
-    const result = {
-        x: selectedX,
-        y: y,
-        r: selectedR,
-        hit: hit,
-        timestamp: timestamp,
-    };
-    results.push(result);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(results));
-    addResultRow(selectedX, y, selectedR, hit, timestamp);
-    console.log(selectedX, y, selectedR, hit);
-});
-function isHit(x, y, r) {
-    const inTriangle = ((x >= 0) && (y >= 0) && ((x+y) <= r));
-    const inRectangle = (((-r <= x) && (x <= 0)) && ((-r/2 <= y) && (y <= 0)));
-    const inCircle = ((x >= 0) && (y <= 0) && ((x*x + y*y) <= ((r/2)*(r/2))));
-    return inTriangle || inRectangle || inCircle;
-}
-const resultsBody = document.querySelector('#results-body');
-const savedResults = localStorage.getItem(STORAGE_KEY);
-if (savedResults !== null) {
+    const params = new URLSearchParams();
+    params.append('x', selectedX);
+    params.append('y', y);
+    params.append('r', selectedR);
     try {
-       const parsedResults = JSON.parse(savedResults);
-       if (Array.isArray(parsedResults)) {
-           results = parsedResults;
-           for (const result of results) {
-               addResultRow(result.x, result.y, result.r, result.hit, result.timestamp);
-           }
-       }
+        const response = await fetch('/api/check', {
+            method: 'POST',
+            body: params
+        });
+        if (!response.ok) {
+           throw new Error("Ошибка сервера: " + response.status);
+        }
+        const result = await response.json();
+        drawPlot();
+        drawPoint(result.x, result.y, result.r, result.hit);
+        results.push(result);
+        addResultRow(result);
+        try {
+           localStorage.setItem(STORAGE_KEY, JSON.stringify(results));
+        } catch (error) {
+           console.error("Не удалось сохранить историю", error);
+        }
+        } catch (error) {
+            alert(error.message);
+        }
+});
+const resultsBody = document.querySelector('#results-body');
+try {
+    const savedResults = localStorage.getItem(STORAGE_KEY);
+    if (savedResults !== null) {
+        const parsedResults = JSON.parse(savedResults);
+        if (Array.isArray(parsedResults)) {
+            results = parsedResults;
+            for (const result of results) {
+                addResultRow(result);
+            }
+        }
     }
-    catch (error) {
-       console.error('Не удалось восстановить историю', error);
-    }
+} catch (error) {
+    console.error("Не удалось восстановить историю", error);
 }
-function addResultRow(x, y, r, hit, timestamp) {
+function addResultRow(result) {
     const row = document.createElement('tr');
-    const values = new Array(x, y, r, (hit ? 'Попадание' : 'Промах'), new Date(timestamp).toLocaleString('ru-RU'));
+    const values = [
+        result.x,
+        result.y,
+        result.r,
+        result.hit ? 'Попадание' : 'Промах',
+        new Date(result.currentTime).toLocaleString('ru-RU'),
+        result.executionTimeMs.toFixed(4)
+    ];
     for (const value of values) {
-       const cell = document.createElement('td');
-       cell.textContent = value;
-       row.append(cell);
+        const cell = document.createElement('td');
+        cell.textContent = value;
+        row.append(cell);
     }
     resultsBody.prepend(row);
 }
@@ -89,17 +97,17 @@ const canvas = document.querySelector("#plot");
 const ctx = canvas.getContext("2d");
 function drawPlot() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.beginPath();
-    ctx.moveTo(200, 200);
-    ctx.lineTo(200, 60);
-    ctx.lineTo(340, 200);
-    ctx.closePath();
     ctx.fillStyle = '#3399ff';
-    ctx.fill();
-    ctx.fillRect(60, 200, 140, 70);
+    ctx.fillRect(200, 60, 140, 140);
     ctx.beginPath();
     ctx.moveTo(200, 200);
-    ctx.arc(200, 200, 70, 0, Math.PI/2);
+    ctx.lineTo(130, 200);
+    ctx.lineTo(200, 130);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(200, 200);
+    ctx.arc(200, 200, 70, Math.PI / 2, Math.PI);
     ctx.closePath();
     ctx.fill();
     ctx.beginPath();
@@ -147,3 +155,12 @@ function drawPoint(x, y, r, hit) {
     ctx.fill();
 }
 drawPlot();
+if (results.length > 0) {
+    const lastResult = results[results.length - 1];
+    drawPoint(
+        lastResult.x,
+        lastResult.y,
+        lastResult.r,
+        lastResult.hit
+    );
+}
